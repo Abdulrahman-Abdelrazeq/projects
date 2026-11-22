@@ -8,6 +8,7 @@ use App\Models\SubscriptionHistory;
 use App\Services\BadrSubscriptionService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SubscriptionController extends Controller
 {
@@ -80,9 +81,17 @@ class SubscriptionController extends Controller
 
     public function store(Request $request)
     {
+        $existingShop = Shop::where('shop_code', $request->shop_code)->first();
+
         $rules = [
             'shop_name' => 'required|string|max:100',
-            'shop_code' => 'required|numeric|unique:shops,shop_code',
+            'shop_code' => [
+                'required',
+                'numeric',
+                Rule::unique('shops', 'shop_code')->where(function ($query) {
+                    return $query->where('subscription', 1);
+                }),
+            ],
             'phone' => 'nullable|string|max:50',
             'address' => 'required|string|max:255',
             'link_api' => 'required|string|max:255',
@@ -90,7 +99,9 @@ class SubscriptionController extends Controller
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
             'shop_type' => 'required|string|in:جملة,تجزئة',
-            'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'image' => ($existingShop && $existingShop->image)
+                ? 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048'
+                : 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'active' => 'required|in:0,1',
             'sort_order' => 'nullable|integer',
         ];
@@ -129,7 +140,16 @@ class SubscriptionController extends Controller
         $isLive = ($data['active'] == 1 && Carbon::parse($data['end_date'])->endOfDay()->isFuture()) ? 1 : 0;
         $data['is_live'] = $isLive;
 
-        $shop = Shop::create($data);
+        if ($existingShop) {
+            $existingShop->update($data);
+            $shop = $existingShop;
+            $historyNotes = 'تحويل المحل إلى اشتراك وتفعيل الاشتراك';
+            $successMessage = 'تم تحويل المحل إلى اشتراك بنجاح';
+        } else {
+            $shop = Shop::create($data);
+            $historyNotes = 'تسجيل اشتراك جديد للمحل';
+            $successMessage = 'تم إضافة الاشتراك بنجاح';
+        }
 
         // Record in subscription history
         $shop->histories()->create([
@@ -137,7 +157,7 @@ class SubscriptionController extends Controller
             'end_date' => $shop->end_date,
             'shop_type' => $shop->shop_type,
             'status' => $shop->active == 1 ? 'مفعل' : 'غير مفعل',
-            'notes' => 'تسجيل اشتراك جديد للمحل',
+            'notes' => $historyNotes,
         ]);
 
         // Sync with merchant control panel (badrshop)
@@ -158,7 +178,7 @@ class SubscriptionController extends Controller
             }
         }
 
-        session()->flash('success', 'تم إضافة الاشتراك بنجاح' . $syncNotice);
+        session()->flash('success', $successMessage . $syncNotice);
         return redirect(route('subscriptions.index'));
     }
 
@@ -174,7 +194,13 @@ class SubscriptionController extends Controller
 
         $rules = [
             'shop_name' => 'required|string|max:100',
-            'shop_code' => 'required|numeric|unique:shops,shop_code,' . $id,
+            'shop_code' => [
+                'required',
+                'numeric',
+                Rule::unique('shops', 'shop_code')->ignore($id)->where(function ($query) {
+                    return $query->where('subscription', 1);
+                }),
+            ],
             'phone' => 'nullable|string|max:50',
             'address' => 'required|string|max:255',
             'link_api' => 'required|string|max:255',
@@ -222,6 +248,17 @@ class SubscriptionController extends Controller
         $oldStartDate = $record->start_date ? Carbon::parse($record->start_date)->format('Y-m-d') : null;
         $oldEndDate = $record->end_date ? Carbon::parse($record->end_date)->format('Y-m-d') : null;
         $oldActive = $record->active;
+
+        // If another regular shop exists with this shop_code, delete it to prevent duplicate shop_code
+        $duplicateRegularShop = Shop::where('shop_code', $request->shop_code)
+            ->where('id', '!=', $id)
+            ->where(function ($q) {
+                $q->where('subscription', 0)->orWhereNull('subscription');
+            })->first();
+
+        if ($duplicateRegularShop) {
+            $duplicateRegularShop->delete();
+        }
 
         $record->update($data);
 
