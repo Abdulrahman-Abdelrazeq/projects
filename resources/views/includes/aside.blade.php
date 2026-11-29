@@ -45,13 +45,13 @@
                         <li class="nav-item">
                             <a href="{{route('subscriptions.index')}}" class="nav-link {{ request()->is('subscriptions*') && !request()->is('subscriptions/create') ? 'active' : '' }}">
                                 <i class="far fa-circle nav-icon text-warning"></i>
-                                <p>الاشتراكات (تطبيق مايو مول)</p>
+                                <p>الاشتراكات</p>
                             </a>
                         </li>
                         <li class="nav-item">
                             <a href="{{route('subscriptions.create')}}" class="nav-link {{ request()->is('subscriptions/create') ? 'active' : '' }}">
                                 <i class="far fa-circle nav-icon text-success"></i>
-                                <p>اضافة اشتراك (تطبيق مايو مول) </p>
+                                <p>اضافة اشتراك</p>
                             </a>
                         </li>
                     </ul>
