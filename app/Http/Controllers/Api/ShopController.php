@@ -47,6 +47,9 @@ class ShopController extends Controller
                 });
         }
 
+        // Only show shops that have an application API link
+        $query->whereNotNull('link_api')->where('link_api', '!=', '');
+
         if (request('name') && strlen(request('name'))) {
             $query->where('shop_name', 'LIKE', '%' . request('name') . '%');
         }

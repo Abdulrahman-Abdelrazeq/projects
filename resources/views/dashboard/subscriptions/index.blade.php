@@ -127,9 +127,13 @@
                                     <td>{{ $record->phone ?? '-' }}</td>
                                     <td><small>{{ $record->address ?? '-' }}</small></td>
                                     <td>
-                                        <a href="{{ $record->link_api }}" target="_blank" class="badge badge-light" title="{{ $record->link_api }}">
-                                            {{ Str::limit($record->link_api, 20) }} <i class="fas fa-external-link-alt"></i>
-                                        </a>
+                                        @if($record->link_api)
+                                            <a href="{{ $record->link_api }}" target="_blank" class="badge badge-light" title="{{ $record->link_api }}">
+                                                {{ Str::limit($record->link_api, 20) }} <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
                                     </td>
                                     <td>
                                         @if($record->admin_link_api)

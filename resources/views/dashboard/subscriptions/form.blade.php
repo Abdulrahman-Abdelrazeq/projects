@@ -58,12 +58,12 @@
 <div class="row">
     <div class="col-md-6">
         <div class="form-group">
-            <label for="link_api"><b>رابط الـ API الخاص بالتطبيق <span class="text-danger">*</span></b></label>
+            <label for="link_api"><b>رابط الـ API الخاص بالتطبيق</b></label>
             {!! Form::text('link_api', null, [
                 'class' => 'form-control input-lg',
-                'placeholder' => 'مثال: https://samraapp.abosamrastore.com/api/v7',
-                'required' => 'required'
+                'placeholder' => 'مثال: https://samraapp.abosamrastore.com/api/v7'
             ]) !!}
+            <small class="form-text text-muted">اختياري - المحلات بدون هذا الرابط لن تظهر في التطبيق</small>
             @error('link_api')
             <span class="text-danger">{{ $message }}</span>
             @enderror
@@ -71,10 +71,11 @@
     </div>
     <div class="col-md-6">
         <div class="form-group">
-            <label for="admin_link_api"><b>رابط الـ API الخاص بلوحة التحكم (لوحة التاجر)</b></label>
+            <label for="admin_link_api"><b>رابط الـ API الخاص بلوحة التحكم (لوحة التاجر) <span class="text-danger">*</span></b></label>
             {!! Form::text('admin_link_api', null, [
                 'class' => 'form-control input-lg',
-                'placeholder' => 'مثال: http://localhost/badrshop/'
+                'placeholder' => 'مثال: http://localhost/badrshop/',
+                'required' => 'required'
             ]) !!}
             <small class="form-text text-muted">الرابط المستخدم لمزامنة تاريخ انتهاء الاشتراك مع لوحة التاجر</small>
             @error('admin_link_api')
