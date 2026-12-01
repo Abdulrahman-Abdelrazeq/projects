@@ -304,19 +304,26 @@ class SubscriptionController extends Controller
     {
         $record = Shop::subscriptions()->findOrFail($id);
 
-        // When deleting, sync with merchant panel by setting run_date to NULL
+        // When deleting, sync with merchant panel: run_date = NULL and online = 0
+        // so the merchant panel opens without subscription restrictions
+        $syncNotice = '';
         if (!empty($record->admin_link_api)) {
-            BadrSubscriptionService::syncSubscription(
+            $syncRes = BadrSubscriptionService::syncSubscription(
                 $record->admin_link_api,
                 $record->shop_code,
-                null
+                null,
+                0
             );
+
+            $syncNotice = !empty($syncRes['status'])
+                ? ' (تم تصفير تاريخ الاشتراك وإيقاف الأونلاين في لوحة التاجر)'
+                : ' (تنبيه: تعذر المزامنة مع لوحة التاجر: ' . ($syncRes['message'] ?? 'فشل الاتصال') . ')';
         }
 
         $record->delete();
 
         return redirect(route('subscriptions.index'))
-            ->with('success', 'تم حذف الاشتراك بنجاح');
+            ->with('success', 'تم حذف الاشتراك بنجاح' . $syncNotice);
     }
 
     /**

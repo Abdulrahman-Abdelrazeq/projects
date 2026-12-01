@@ -13,10 +13,10 @@ class BadrSubscriptionService
      * @param string|null $adminLinkApi
      * @param string $shopCode
      * @param string|null $endDate YYYY-MM-DD or null if inactive
-     * @param int $online Always 1 for subscriptions in badrshop
+     * @param int $online 1 = keep panel online (default), 0 = set online = 0 (e.g. when subscription is deleted)
      * @return array
      */
-    public static function syncSubscription($adminLinkApi, $shopCode, $endDate)
+    public static function syncSubscription($adminLinkApi, $shopCode, $endDate, $online = 1)
     {
         if (empty($adminLinkApi)) {
             return [
@@ -35,6 +35,7 @@ class BadrSubscriptionService
             'api_key'   => $secretKey,
             'shop_code' => $shopCode,
             'run_date'  => $runDateVal,
+            'online'    => ((int) $online === 0) ? 0 : 1,
         ];
 
         try {
