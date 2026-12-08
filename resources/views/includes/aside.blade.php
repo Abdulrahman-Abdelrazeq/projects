@@ -21,8 +21,8 @@
                     </a>
                 </li>
 
-                <li class="nav-item has-treeview {{ request()->is('shops*') || request()->is('subscriptions*') ? 'menu-open' : '' }}">
-                    <a href="#" class="nav-link {{ request()->is('shops*') || request()->is('subscriptions*') ? 'active' : '' }}">
+                <li class="nav-item has-treeview {{ request()->is('shops*') ? 'menu-open' : '' }}">
+                    <a href="#" class="nav-link {{ request()->is('shops*') ? 'active' : '' }}">
                         <i class="nav-icon fas fa-store"></i>
                         <p>
                             المحلات
@@ -40,18 +40,6 @@
                             <a href="{{route('shops.create')}}" class="nav-link {{ request()->is('shops/create') ? 'active' : '' }}">
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>اضافة محل </p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{route('subscriptions.index')}}" class="nav-link {{ request()->is('subscriptions*') && !request()->is('subscriptions/create') ? 'active' : '' }}">
-                                <i class="far fa-circle nav-icon text-warning"></i>
-                                <p>الاشتراكات</p>
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a href="{{route('subscriptions.create')}}" class="nav-link {{ request()->is('subscriptions/create') ? 'active' : '' }}">
-                                <i class="far fa-circle nav-icon text-success"></i>
-                                <p>اضافة اشتراك</p>
                             </a>
                         </li>
                     </ul>
@@ -94,6 +82,30 @@
                             <a href="{{route('instructions.index')}}" class="nav-link {{ request()->is('instructions') ? 'active' : '' }}">
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>عرض التعليمات </p>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="nav-item has-treeview {{ request()->is('subscriptions*') ? 'menu-open' : '' }}">
+                    <a href="#" class="nav-link {{ request()->is('subscriptions*') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-store"></i>
+                        <p>
+                            الاشتراكات
+                            <i class="fas fa-angle-left right"></i>
+                        </p>
+                    </a>
+                    <ul class="nav nav-treeview">
+                        <li class="nav-item">
+                            <a href="{{route('subscriptions.index')}}" class="nav-link {{ request()->is('subscriptions*') && !request()->is('subscriptions/create') ? 'active' : '' }}">
+                                <i class="far fa-circle nav-icon text-warning"></i>
+                                <p>عرض الاشتراكات</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{route('subscriptions.create')}}" class="nav-link {{ request()->is('subscriptions/create') ? 'active' : '' }}">
+                                <i class="far fa-circle nav-icon text-success"></i>
+                                <p>اضافة اشتراك</p>
                             </a>
                         </li>
                     </ul>
