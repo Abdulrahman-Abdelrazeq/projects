@@ -104,7 +104,7 @@ class SubscriptionController extends Controller
                 : 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'active' => 'required|in:0,1',
             'sort_order' => 'nullable|integer',
-            'renew_message' => 'nullable|string|max:5000',
+            'renew_message' => 'nullable|string|max:20000',
         ];
 
         $messages = [
@@ -124,6 +124,12 @@ class SubscriptionController extends Controller
         $this->validate($request, $rules, $messages);
 
         $data = $request->except(['image', '_token']);
+
+        // The rich text editor sends "<p><br></p>" when empty: store it as NULL
+        // so the merchant panel falls back to its default payment message
+        if (array_key_exists('renew_message', $data) && trim(html_entity_decode(strip_tags((string) $data['renew_message']), ENT_QUOTES, 'UTF-8'), " \t\n\r\0\x0B\xC2\xA0") === '') {
+            $data['renew_message'] = null;
+        }
 
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->storeAs(
@@ -214,7 +220,7 @@ class SubscriptionController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'active' => 'required|in:0,1',
             'sort_order' => 'nullable|integer',
-            'renew_message' => 'nullable|string|max:5000',
+            'renew_message' => 'nullable|string|max:20000',
         ];
 
         $messages = [
@@ -232,6 +238,12 @@ class SubscriptionController extends Controller
         $this->validate($request, $rules, $messages);
 
         $data = $request->except(['image', '_token', '_method']);
+
+        // The rich text editor sends "<p><br></p>" when empty: store it as NULL
+        // so the merchant panel falls back to its default payment message
+        if (array_key_exists('renew_message', $data) && trim(html_entity_decode(strip_tags((string) $data['renew_message']), ENT_QUOTES, 'UTF-8'), " \t\n\r\0\x0B\xC2\xA0") === '') {
+            $data['renew_message'] = null;
+        }
 
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->storeAs(

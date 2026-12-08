@@ -181,11 +181,12 @@
         <div class="form-group">
             <label for="renew_message"><b>رسالة تجديد الاشتراك</b></label>
             {!! Form::textarea('renew_message', null, [
+                'id' => 'renew_message',
                 'class' => 'form-control',
                 'rows' => 6,
                 'placeholder' => 'طرق الدفع وتعليمات تجديد الاشتراك التي تظهر للتاجر في صفحة الاشتراك بلوحة التاجر'
             ]) !!}
-            <small class="form-text text-muted">اختياري - تظهر في صفحة تجديد الاشتراك بلوحة التاجر بدلاً من الرسالة الافتراضية، وتتم مزامنتها مع كل حفظ. الروابط تصبح قابلة للضغط تلقائياً.</small>
+            <small class="form-text text-muted">اختياري - تظهر في صفحة تجديد الاشتراك بلوحة التاجر بدلاً من الرسالة الافتراضية بنفس التنسيق (حجم الخط واللون)، وتتم مزامنتها مع كل حفظ.</small>
             @error('renew_message')
             <span class="text-danger">{{ $message }}</span>
             @enderror
@@ -193,3 +194,29 @@
     </div>
 </div>
 
+@section('scripts')
+    <script src="{{ asset('assets/admin-lte/plugins/summernote/lang/summernote-ar-AR.min.js') }}"></script>
+    <script>
+        $(function () {
+            $('#renew_message').summernote({
+                lang: 'ar-AR',
+                height: 220,
+                placeholder: 'طرق الدفع وتعليمات تجديد الاشتراك التي تظهر للتاجر في صفحة الاشتراك بلوحة التاجر',
+                fontSizes: ['10', '12', '14', '16', '18', '20', '24', '28', '32', '36'],
+                toolbar: [
+                    ['style', ['bold', 'italic', 'underline', 'strikethrough', 'clear']],
+                    ['fontsize', ['fontsize']],
+                    ['color', ['color']],
+                    ['para', ['ul', 'ol', 'paragraph']],
+                    ['insert', ['link', 'hr']],
+                    ['misc', ['undo', 'redo']]
+                ],
+                callbacks: {
+                    onInit: function () {
+                        $(this).next('.note-editor').find('.note-editable').attr('dir', 'rtl').css('text-align', 'right');
+                    }
+                }
+            });
+        });
+    </script>
+@endsection
