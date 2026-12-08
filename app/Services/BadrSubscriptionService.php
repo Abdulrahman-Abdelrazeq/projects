@@ -14,9 +14,11 @@ class BadrSubscriptionService
      * @param string $shopCode
      * @param string|null $endDate YYYY-MM-DD or null if inactive
      * @param int $online 1 = keep panel online (default), 0 = set online = 0 (e.g. when subscription is deleted)
+     * @param string|null $renewMessage Renewal message shown in the merchant panel subscription page.
+     *                                  null = do not touch it, '' = clear it (panel falls back to its default message)
      * @return array
      */
-    public static function syncSubscription($adminLinkApi, $shopCode, $endDate, $online = 1)
+    public static function syncSubscription($adminLinkApi, $shopCode, $endDate, $online = 1, $renewMessage = null)
     {
         if (empty($adminLinkApi)) {
             return [
@@ -37,6 +39,10 @@ class BadrSubscriptionService
             'run_date'  => $runDateVal,
             'online'    => ((int) $online === 0) ? 0 : 1,
         ];
+
+        if (!is_null($renewMessage)) {
+            $payload['renew_message'] = (string) $renewMessage;
+        }
 
         try {
             // Send both as form data and with X-Api-Key header to ensure compatibility
