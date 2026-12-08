@@ -104,6 +104,7 @@ class SubscriptionController extends Controller
                 : 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'active' => 'required|in:0,1',
             'sort_order' => 'nullable|integer',
+            'renew_message' => 'nullable|string|max:5000',
         ];
 
         $messages = [
@@ -168,7 +169,9 @@ class SubscriptionController extends Controller
             $syncRes = BadrSubscriptionService::syncSubscription(
                 $shop->admin_link_api,
                 $shop->shop_code,
-                $syncEndDate
+                $syncEndDate,
+                1,
+                (string) $shop->renew_message
             );
 
             if (!empty($syncRes['status'])) {
@@ -211,6 +214,7 @@ class SubscriptionController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'active' => 'required|in:0,1',
             'sort_order' => 'nullable|integer',
+            'renew_message' => 'nullable|string|max:5000',
         ];
 
         $messages = [
@@ -284,7 +288,9 @@ class SubscriptionController extends Controller
             $syncRes = BadrSubscriptionService::syncSubscription(
                 $record->admin_link_api,
                 $record->shop_code,
-                $syncEndDate
+                $syncEndDate,
+                1,
+                (string) $record->renew_message
             );
 
             if (!empty($syncRes['status'])) {
@@ -341,7 +347,9 @@ class SubscriptionController extends Controller
         $res = BadrSubscriptionService::syncSubscription(
             $record->admin_link_api,
             $record->shop_code,
-            $syncEndDate
+            $syncEndDate,
+            1,
+            (string) $record->renew_message
         );
 
         if (!empty($res['status'])) {
@@ -402,7 +410,9 @@ class SubscriptionController extends Controller
                 BadrSubscriptionService::syncSubscription(
                     $shop->admin_link_api,
                     $shop->shop_code,
-                    Carbon::parse($shop->end_date)->format('Y-m-d')
+                    Carbon::parse($shop->end_date)->format('Y-m-d'),
+                    1,
+                    (string) $shop->renew_message
                 );
             }
         }

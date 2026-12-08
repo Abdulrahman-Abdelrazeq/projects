@@ -176,3 +176,20 @@
     </div>
 </div>
 
+<div class="row">
+    <div class="col-md-12">
+        <div class="form-group">
+            <label for="renew_message"><b>رسالة تجديد الاشتراك</b></label>
+            {!! Form::textarea('renew_message', null, [
+                'class' => 'form-control',
+                'rows' => 6,
+                'placeholder' => 'طرق الدفع وتعليمات تجديد الاشتراك التي تظهر للتاجر في صفحة الاشتراك بلوحة التاجر'
+            ]) !!}
+            <small class="form-text text-muted">اختياري - تظهر في صفحة تجديد الاشتراك بلوحة التاجر بدلاً من الرسالة الافتراضية، وتتم مزامنتها مع كل حفظ. الروابط تصبح قابلة للضغط تلقائياً.</small>
+            @error('renew_message')
+            <span class="text-danger">{{ $message }}</span>
+            @enderror
+        </div>
+    </div>
+</div>
+
