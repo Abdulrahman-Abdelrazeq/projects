@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\ListShopResource;
 use App\Models\Ad;
 use App\Models\Instruction;
+use App\Models\Setting;
 use App\Models\Shop;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -132,6 +133,20 @@ class ShopController extends Controller
         return response()->json([
             'status' => true,
             'data' => $ads
+        ], 200);
+    }
+
+    /**
+     * App settings managed from the dashboard (e.g. the management contact
+     * number shown to merchants who want to subscribe or add a new branch).
+     */
+    public function settings()
+    {
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'contact_phone' => Setting::getValue(Setting::CONTACT_PHONE),
+            ],
         ], 200);
     }
 

@@ -136,6 +136,13 @@
                 </li>
 
                 <li class="nav-item">
+                    <a href="{{route('settings.edit')}}" class="nav-link {{ request()->is('settings*') ? 'active' : '' }}">
+                        <i class="nav-icon fas fa-phone-alt"></i>
+                        <p>رقم التواصل مع الإدارة</p>
+                    </a>
+                </li>
+
+                <li class="nav-item">
                     {!! Form::open(['method' => 'post', 'url' => url('logout'), 'id' => 'signoutSidebar']) !!}
                     {!! Form::close() !!}
                     <a href="#" class="nav-link" onclick="event.preventDefault(); document.getElementById('signoutSidebar').submit();">

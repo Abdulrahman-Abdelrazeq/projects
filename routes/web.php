@@ -38,6 +38,8 @@ Route::group(['middleware' => ['auth:web'], 'namespace' => 'Admin'], function ()
     Route::post('subscriptions/{id}/sync', 'SubscriptionController@syncNow')->name('subscriptions.sync');
     Route::resource('instructions', 'InstructionController');
     Route::resource('ads', 'AdController');
+    Route::get('settings', 'SettingController@edit')->name('settings.edit');
+    Route::put('settings', 'SettingController@update')->name('settings.update');
     Route::get('/user/change-status/{id}', 'UserController@changeStatus')->name('user.changeStatus');
 });
 
