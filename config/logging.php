@@ -67,6 +67,14 @@ return [
             'days' => 14,
         ],
 
+        // Important subscription / shop operations (create, update, delete, sync, history)
+        'subscriptions' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/subscriptions.log'),
+            'level' => 'info',
+            'days' => 90,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

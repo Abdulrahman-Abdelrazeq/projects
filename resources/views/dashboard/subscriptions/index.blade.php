@@ -182,7 +182,7 @@
                                             @endif
 
                                             <form action="{{ route('subscriptions.destroy', $record->id) }}" method="POST" style="display:inline;"
-                                                  onsubmit="return confirm('هل أنت متأكد من حذف هذا الاشتراك نهائياً؟');">
+                                                  onsubmit="return confirm('{{ $record->converted_from_shop == 1 ? 'هل أنت متأكد من حذف هذا الاشتراك؟ سيتم إرجاع المحل إلى المحلات العادية.' : 'هل أنت متأكد من حذف هذا الاشتراك نهائياً؟' }}');">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-danger btn-xs" title="حذف">

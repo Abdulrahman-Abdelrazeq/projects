@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Shop;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Intervention\Image\Facades\Image;
@@ -46,7 +47,7 @@ class ShopController extends Controller
     {
         $rules = [
             'shop_name' => 'required',
-            'shop_code' => 'required|numeric|unique:shops,shop_code',
+            'shop_code' => 'required|numeric|unique:shops,shop_code,NULL,id,deleted_at,NULL',
             'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'link_api' => 'required',
             'address' => 'required',
@@ -88,7 +89,7 @@ class ShopController extends Controller
         $record = Shop::regularShops()->findOrFail($id);
         $rules = [
             'shop_name' => 'required',
-            'shop_code' => 'required|numeric|unique:shops,shop_code,' . $id,
+            'shop_code' => 'required|numeric|unique:shops,shop_code,' . $id . ',id,deleted_at,NULL',
             'link_api' => 'required',
             'address' => 'required',
         ];
@@ -121,6 +122,15 @@ class ShopController extends Controller
     {
         $record = Shop::regularShops()->findOrFail($id);
         $record->delete();
+
+        Log::channel('subscriptions')->info('Regular shop soft deleted', [
+            'shop_id' => $record->id,
+            'shop_code' => $record->shop_code,
+            'shop_name' => $record->shop_name,
+            'by_user_id' => auth()->id(),
+            'by_user' => auth()->user()->name ?? null,
+            'ip' => request()->ip(),
+        ]);
         return redirect(route('shops.index'))
             ->with('success', 'تم حذف المحل بنجاح');
     }

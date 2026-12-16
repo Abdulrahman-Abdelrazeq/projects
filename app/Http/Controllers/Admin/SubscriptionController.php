@@ -8,6 +8,7 @@ use App\Models\SubscriptionHistory;
 use App\Services\BadrSubscriptionService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class SubscriptionController extends Controller
@@ -23,6 +24,38 @@ class SubscriptionController extends Controller
     private function view($view, $params = [])
     {
         return view($this->viewsDomain . $view, $params);
+    }
+
+    /**
+     * Write an important subscription operation to storage/logs/subscriptions-YYYY-MM-DD.log
+     */
+    private function logAction($action, $shop = null, array $context = [], $level = 'info')
+    {
+        $user = auth()->user();
+
+        Log::channel('subscriptions')->{$level}($action, array_merge([
+            'shop_id' => $shop->id ?? null,
+            'shop_code' => $shop->shop_code ?? null,
+            'shop_name' => $shop->shop_name ?? null,
+            'by_user_id' => $user->id ?? null,
+            'by_user' => $user->name ?? null,
+            'ip' => request()->ip(),
+        ], $context));
+    }
+
+    /**
+     * Log the result of a merchant panel sync (warning when it failed)
+     */
+    private function logSync($shop, $syncRes, array $context = [])
+    {
+        $ok = !empty($syncRes['status']);
+
+        $this->logAction(
+            $ok ? 'Merchant panel sync succeeded' : 'Merchant panel sync failed',
+            $shop,
+            array_merge($context, ['sync_message' => $syncRes['message'] ?? null]),
+            $ok ? 'info' : 'warning'
+        );
     }
 
     public function index(Request $request)
@@ -89,7 +122,7 @@ class SubscriptionController extends Controller
                 'required',
                 'numeric',
                 Rule::unique('shops', 'shop_code')->where(function ($query) {
-                    return $query->where('subscription', 1);
+                    return $query->where('subscription', 1)->whereNull('deleted_at');
                 }),
             ],
             'phone' => 'nullable|string|max:50',
@@ -147,15 +180,29 @@ class SubscriptionController extends Controller
         $isLive = ($data['active'] == 1 && Carbon::parse($data['end_date'])->endOfDay()->isFuture()) ? 1 : 0;
         $data['is_live'] = $isLive;
 
+        // Remember whether this subscription came from an existing regular shop:
+        // on cancel it goes back to a regular shop, otherwise it is soft deleted
+        $data['converted_from_shop'] = $existingShop ? 1 : 0;
+
         if ($existingShop) {
             $existingShop->update($data);
             $shop = $existingShop;
             $historyNotes = 'تحويل المحل إلى اشتراك وتفعيل الاشتراك';
             $successMessage = 'تم تحويل المحل إلى اشتراك بنجاح';
+            $this->logAction('Regular shop converted to subscription', $shop, [
+                'start_date' => $request->start_date,
+                'end_date' => $request->end_date,
+                'active' => $shop->active,
+            ]);
         } else {
             $shop = Shop::create($data);
             $historyNotes = 'تسجيل اشتراك جديد للمحل';
             $successMessage = 'تم إضافة الاشتراك بنجاح';
+            $this->logAction('New subscription created', $shop, [
+                'start_date' => $request->start_date,
+                'end_date' => $request->end_date,
+                'active' => $shop->active,
+            ]);
         }
 
         // Record in subscription history
@@ -179,6 +226,8 @@ class SubscriptionController extends Controller
                 1,
                 (string) $shop->renew_message
             );
+
+            $this->logSync($shop, $syncRes, ['operation' => 'store', 'run_date' => $syncEndDate]);
 
             if (!empty($syncRes['status'])) {
                 $syncNotice = ' (تمت مزامنة حالة الاشتراك مع لوحة التاجر)';
@@ -207,7 +256,7 @@ class SubscriptionController extends Controller
                 'required',
                 'numeric',
                 Rule::unique('shops', 'shop_code')->ignore($id)->where(function ($query) {
-                    return $query->where('subscription', 1);
+                    return $query->where('subscription', 1)->whereNull('deleted_at');
                 }),
             ],
             'phone' => 'nullable|string|max:50',
@@ -274,9 +323,21 @@ class SubscriptionController extends Controller
 
         if ($duplicateRegularShop) {
             $duplicateRegularShop->delete();
+            $this->logAction('Duplicate regular shop deleted (same shop_code as subscription)', $duplicateRegularShop, [
+                'subscription_id' => $record->id,
+            ], 'warning');
         }
 
         $record->update($data);
+
+        $this->logAction('Subscription updated', $record, [
+            'old' => ['start_date' => $oldStartDate, 'end_date' => $oldEndDate, 'active' => $oldActive],
+            'new' => [
+                'start_date' => $record->start_date ? Carbon::parse($record->start_date)->format('Y-m-d') : null,
+                'end_date' => $record->end_date ? Carbon::parse($record->end_date)->format('Y-m-d') : null,
+                'active' => $record->active,
+            ],
+        ]);
 
         // Record in subscription history if dates or status changed
         $newStartDate = $record->start_date ? Carbon::parse($record->start_date)->format('Y-m-d') : null;
@@ -304,6 +365,8 @@ class SubscriptionController extends Controller
                 1,
                 (string) $record->renew_message
             );
+
+            $this->logSync($record, $syncRes, ['operation' => 'update', 'run_date' => $syncEndDate]);
 
             if (!empty($syncRes['status'])) {
                 $syncNotice = ($record->active == 1)
@@ -333,15 +396,51 @@ class SubscriptionController extends Controller
                 0
             );
 
+            $this->logSync($record, $syncRes, ['operation' => 'destroy', 'run_date' => null, 'online' => 0]);
+
             $syncNotice = !empty($syncRes['status'])
                 ? ' (تم تصفير تاريخ الاشتراك وإيقاف الأونلاين في لوحة التاجر)'
                 : ' (تنبيه: تعذر المزامنة مع لوحة التاجر: ' . ($syncRes['message'] ?? 'فشل الاتصال') . ')';
         }
 
-        $record->delete();
+        $convertedFromShop = $record->converted_from_shop == 1;
+
+        $record->histories()->create([
+            'start_date' => $record->start_date,
+            'end_date' => $record->end_date,
+            'shop_type' => $record->shop_type,
+            'status' => 'محذوف',
+            'notes' => $convertedFromShop
+                ? 'حذف الاشتراك وإرجاع المحل إلى المحلات العادية'
+                : 'حذف الاشتراك',
+        ]);
+
+        if ($convertedFromShop) {
+            // The shop existed as a regular shop before it became a subscription:
+            // convert it back (it moves to the regular shops list and keeps its data and history)
+            $record->update([
+                'subscription' => 0,
+                'converted_from_shop' => 0,
+                'start_date' => null,
+                'end_date' => null,
+                // Regular shops: shown in the app according to their active flag only
+                'is_live' => $record->active == 1 ? 1 : 0,
+            ]);
+
+            $this->logAction('Subscription deleted - shop returned to regular shops', $record);
+
+            $successMessage = 'تم حذف الاشتراك وإرجاع المحل إلى المحلات العادية بنجاح';
+        } else {
+            // Added directly as a subscription: soft delete it
+            $record->delete();
+
+            $this->logAction('Subscription soft deleted', $record);
+
+            $successMessage = 'تم حذف الاشتراك بنجاح';
+        }
 
         return redirect(route('subscriptions.index'))
-            ->with('success', 'تم حذف الاشتراك بنجاح' . $syncNotice);
+            ->with('success', $successMessage . $syncNotice);
     }
 
     /**
@@ -363,6 +462,8 @@ class SubscriptionController extends Controller
             1,
             (string) $record->renew_message
         );
+
+        $this->logSync($record, $res, ['operation' => 'manual sync', 'run_date' => $syncEndDate]);
 
         if (!empty($res['status'])) {
             return redirect()->back()->with('success', 'تمت المزامنة بنجاح مع لوحة التاجر: ' . ($res['message'] ?? ''));
@@ -409,6 +510,14 @@ class SubscriptionController extends Controller
             'notes' => $request->notes ?: 'إضافة يدوية إلى السجل',
         ]);
 
+        $this->logAction('Subscription history entry added manually', $shop, [
+            'history_id' => $history->id,
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+            'amount' => $history->amount,
+            'update_shop_current' => $request->update_shop_current == 1,
+        ]);
+
         // If requested to update current subscription dates on the shop
         if ($request->has('update_shop_current') && $request->update_shop_current == 1) {
             $shop->update([
@@ -419,13 +528,16 @@ class SubscriptionController extends Controller
 
             // Sync with badrshop
             if (!empty($shop->admin_link_api) && $shop->active == 1) {
-                BadrSubscriptionService::syncSubscription(
+                $syncEndDate = Carbon::parse($shop->end_date)->format('Y-m-d');
+                $syncRes = BadrSubscriptionService::syncSubscription(
                     $shop->admin_link_api,
                     $shop->shop_code,
-                    Carbon::parse($shop->end_date)->format('Y-m-d'),
+                    $syncEndDate,
                     1,
                     (string) $shop->renew_message
                 );
+
+                $this->logSync($shop, $syncRes, ['operation' => 'store history', 'run_date' => $syncEndDate]);
             }
         }
 
@@ -440,6 +552,14 @@ class SubscriptionController extends Controller
         $history = SubscriptionHistory::findOrFail($history_id);
         $shopId = $history->shop_id;
         $history->delete();
+
+        $this->logAction('Subscription history entry deleted', Shop::withTrashed()->find($shopId), [
+            'history_id' => $history->id,
+            'start_date' => $history->start_date,
+            'end_date' => $history->end_date,
+            'amount' => $history->amount,
+            'status' => $history->status,
+        ]);
 
         return redirect()->back()->with('success', 'تم حذف سجل الاشتراك بنجاح');
     }
