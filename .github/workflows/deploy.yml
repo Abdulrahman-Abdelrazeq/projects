@@ -22,12 +22,16 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT }}
-          envs: DEPLOY_PATH
+          envs: DEPLOY_PATH,PHP_BIN
           script: |
             set -e
             cd "$DEPLOY_PATH"
             git pull --ff-only origin main
-            php artisan optimize:clear
+            # The server's default "php" is too new for this Laravel version (Carbon breaks on PHP 8.2+):
+            # use the PHP binary the site runs on (secret PHP_BIN), e.g. /usr/local/apps/php81/bin/php
+            "${PHP_BIN:-php}" -v | head -n1
+            "${PHP_BIN:-php}" artisan optimize:clear
             echo "Deployed commit: $(git rev-parse --short HEAD)"
         env:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          PHP_BIN: ${{ secrets.PHP_BIN }}
