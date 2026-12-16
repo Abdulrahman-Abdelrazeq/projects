@@ -1,0 +1,33 @@
+name: Deploy to server
+
+# Every push to main updates the code on the server (code only, no migrations)
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull latest code on the server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          envs: DEPLOY_PATH
+          script: |
+            set -e
+            cd "$DEPLOY_PATH"
+            git pull --ff-only origin main
+            php artisan optimize:clear
+            echo "Deployed commit: $(git rev-parse --short HEAD)"
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
