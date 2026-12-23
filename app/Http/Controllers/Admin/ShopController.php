@@ -50,6 +50,7 @@ class ShopController extends Controller
             'shop_code' => 'required|numeric|unique:shops,shop_code,NULL,id,deleted_at,NULL',
             'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
             'link_api' => 'nullable|string|max:255',
+            'sort_order' => 'nullable|integer|min:0',
             'address' => 'required',
         ];
         $messages = ([
@@ -58,6 +59,8 @@ class ShopController extends Controller
             'shop_code.unique' => 'كود الدعم موجود بالفعل ',
             'image.required' => 'يرجي ادخال صوره المحل ',
             'address.required' => 'يرجي ادخال عنوان المحل ',
+            'sort_order.integer' => 'ترتيب الظهور يجب أن يكون رقماً صحيحاً',
+            'sort_order.min' => 'ترتيب الظهور لا يمكن أن يكون أقل من صفر',
         ]);
         $this->validate($request, $rules, $messages);
 
@@ -71,6 +74,8 @@ class ShopController extends Controller
             $data['image'] = $imagePath;
         }
         $data['subscription'] = 0;
+        // Display order in the app (ascending, smaller shows first); empty = 0
+        $data['sort_order'] = (int) $request->input('sort_order', 0);
         $data['is_live'] = isset($data['active']) && $data['active'] == 1 ? 1 : 0;
         $shop = Shop::create($data);
         session()->flash('success', __('تم اضافه المحل بنجاح'));
@@ -90,6 +95,7 @@ class ShopController extends Controller
             'shop_name' => 'required',
             'shop_code' => 'required|numeric|unique:shops,shop_code,' . $id . ',id,deleted_at,NULL',
             'link_api' => 'nullable|string|max:255',
+            'sort_order' => 'nullable|integer|min:0',
             'address' => 'required',
         ];
         $messages = ([
@@ -97,6 +103,8 @@ class ShopController extends Controller
             'shop_code.required' => 'يرجي ادخال كود الدعم ',
             'shop_code.unique' => 'كود الدعم موجود بالفعل ',
             'address.required' => 'يرجي ادخال عنوان المحل ',
+            'sort_order.integer' => 'ترتيب الظهور يجب أن يكون رقماً صحيحاً',
+            'sort_order.min' => 'ترتيب الظهور لا يمكن أن يكون أقل من صفر',
         ]);
 
         $this->validate($request, $rules, $messages);
@@ -110,6 +118,8 @@ class ShopController extends Controller
             );
             $data['image'] = $imagePath;
         }
+        // Display order in the app (ascending, smaller shows first); empty = 0
+        $data['sort_order'] = (int) $request->input('sort_order', 0);
         $data['is_live'] = isset($data['active']) && $data['active'] == 1 ? 1 : 0;
         $record->update($data);
         return redirect(route('shops.index'))

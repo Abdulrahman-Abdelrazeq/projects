@@ -47,6 +47,7 @@
                             <th class="text-center">الصورة</th>
                             <th class="text-center">كود الدعم الفنى</th>
                             <th class="text-center">عنوان المحل</th>
+                            <th class="text-center">ترتيب الظهور</th>
                             <th class="text-center"> مفعل</th>
                             <th class="text-center"> تعديل</th>
                         </tr>
@@ -65,6 +66,7 @@
                                     </a></td>
                                 <td class="text-center"> {{$record->shop_code}} </td>
                                 <td class="text-center"> {{$record->address}} </td>
+                                <td class="text-center"> {{$record->sort_order}} </td>
 
                                 @if($record->active == 1)
                                     <td class="text-center">

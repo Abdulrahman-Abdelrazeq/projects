@@ -87,3 +87,20 @@
         </div>
     </div>
 </div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="form-group">
+            <label for="sort_order"><b>ترتيب الظهور في التطبيق</b></label>
+            {!! Form::number('sort_order', $record->sort_order ?? 0, [
+                'class' => 'form-control input-lg',
+                'placeholder' => '0',
+                'min' => '0'
+            ]) !!}
+            <small class="form-text text-muted">ترتيب تصاعدي (الأصغر يظهر أولاً)</small>
+            @error('sort_order')
+            <span class="text-danger">{{ $message }}</span>
+            @enderror
+        </div>
+    </div>
+</div>
