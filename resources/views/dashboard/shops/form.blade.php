@@ -28,7 +28,7 @@
 <div class="row">
     <div class="col-md-6">
         <div class="form-group">
-            <label for="start_date"> <b>رابط api </b> </label>
+            <label for="link_api"> <b>رابط api </b> <small class="text-muted">(اختياري - المحل بدون رابط لا يظهر في التطبيق)</small> </label>
             {!! Form::text('link_api',null,[
                 'class' => 'form-control input-lg',
                 'placeholder' => 'رابط api'

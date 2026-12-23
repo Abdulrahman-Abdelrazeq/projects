@@ -49,7 +49,7 @@ class ShopController extends Controller
             'shop_name' => 'required',
             'shop_code' => 'required|numeric|unique:shops,shop_code,NULL,id,deleted_at,NULL',
             'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'link_api' => 'required',
+            'link_api' => 'nullable|string|max:255',
             'address' => 'required',
         ];
         $messages = ([
@@ -58,7 +58,6 @@ class ShopController extends Controller
             'shop_code.unique' => 'كود الدعم موجود بالفعل ',
             'image.required' => 'يرجي ادخال صوره المحل ',
             'address.required' => 'يرجي ادخال عنوان المحل ',
-            'link_api.required' => 'يرجي ادخال رابط ال api ',
         ]);
         $this->validate($request, $rules, $messages);
 
@@ -90,7 +89,7 @@ class ShopController extends Controller
         $rules = [
             'shop_name' => 'required',
             'shop_code' => 'required|numeric|unique:shops,shop_code,' . $id . ',id,deleted_at,NULL',
-            'link_api' => 'required',
+            'link_api' => 'nullable|string|max:255',
             'address' => 'required',
         ];
         $messages = ([
@@ -98,7 +97,6 @@ class ShopController extends Controller
             'shop_code.required' => 'يرجي ادخال كود الدعم ',
             'shop_code.unique' => 'كود الدعم موجود بالفعل ',
             'address.required' => 'يرجي ادخال عنوان المحل ',
-            'link_api.required' => 'يرجي ادخال رابط ال api ',
         ]);
 
         $this->validate($request, $rules, $messages);
