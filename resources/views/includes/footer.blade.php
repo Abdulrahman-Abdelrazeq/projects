@@ -2,12 +2,12 @@
     <strong class="text-center">جميع الحقوق محفوظه ل
         @if (Auth::check())
             <a href="{{ route('home') }}" class=" text-primary">
-                لوحة تحكم سلسله محلات ابوسمره
+                لوحة تحكم إدارة مدقق
             </a>.&copy; 2021-2022
     </strong>
        @else
     <a href="{{ route('login') }}" class="text-center text-primary ">
-        لوحة تحكم سلسله محلات ابوسمره
+        لوحة تحكم إدارة مدقق
     </a>.&copy; 2021-2022
        @endif
 

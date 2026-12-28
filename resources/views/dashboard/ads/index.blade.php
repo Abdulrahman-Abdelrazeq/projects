@@ -54,7 +54,8 @@
                                 <th style="width: 30px">#</th>
                                 <th>عنوان الإعلان</th>
                                 <th>الصورة</th>
-                                <th>الرابط</th>
+                                <th>عند الضغط</th>
+                                <th>المساحة</th>
                                 <th>الترتيب</th>
                                 <th>الحالة</th>
                                 <th>تاريخ الإضافة</th>
@@ -77,7 +78,9 @@
                                         @endif
                                     </td>
                                     <td>
-                                        @if($record->link)
+                                        @if($record->shop_code)
+                                            <span class="badge badge-info">كود الدعم: {{ $record->shop_code }}</span>
+                                        @elseif($record->link)
                                             <a href="{{ $record->link }}" target="_blank" class="badge badge-light" title="{{ $record->link }}">
                                                 {{ Str::limit($record->link, 25) }} <i class="fas fa-external-link-alt"></i>
                                             </a>
@@ -85,6 +88,7 @@
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
+                                    <td>{{ $record->is_double ? 'مزدوج' : 'أحادي' }}</td>
                                     <td><span class="badge badge-dark">{{ $record->order ?? 0 }}</span></td>
                                     <td>
                                         @if($record->active == 1)
@@ -113,7 +117,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="8" class="text-center py-4 text-muted">
+                                    <td colspan="9" class="text-center py-4 text-muted">
                                         <i class="fas fa-bullhorn fa-3x mb-2 d-block"></i>
                                         لا توجد إعلانات مسجلة حالياً
                                     </td>

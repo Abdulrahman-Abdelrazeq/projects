@@ -18,7 +18,7 @@
             <img src="{{ asset('assets/admin-lte/dist/img/splash.png') }}" width="220">
             <br>
 
-            <a href="javascript:void(0)"> لوحة تحكم سلسله محلات ابوسمره </a>
+            <a href="javascript:void(0)"> لوحة تحكم إدارة مدقق </a>
         </div>
         <!-- Main content -->
         <div class="card">

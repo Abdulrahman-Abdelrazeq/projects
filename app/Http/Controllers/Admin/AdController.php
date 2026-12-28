@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Ad;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AdController extends Controller
 {
@@ -19,6 +20,38 @@ class AdController extends Controller
     private function view($view, $params = [])
     {
         return view($this->viewsDomain . $view, $params);
+    }
+
+    private function targetRules()
+    {
+        return [
+            'target_type' => 'required|in:none,shop,link',
+            'shop_code' => [
+                'exclude_unless:target_type,shop',
+                'required',
+                Rule::exists('shops', 'shop_code')->whereNull('deleted_at'),
+            ],
+            'link' => 'exclude_unless:target_type,link|required|url|max:3072',
+        ];
+    }
+
+    private function targetMessages()
+    {
+        return [
+            'shop_code.required' => 'يرجى إدخال كود الدعم',
+            'shop_code.exists' => 'كود الدعم غير موجود',
+            'link.required' => 'يرجى إدخال الرابط الخارجي',
+            'link.url' => 'صيغة رابط الإعلان غير صالحة',
+        ];
+    }
+
+    /** An ad opens either a shop or an external link, so keep only the chosen one. */
+    private function withTarget(Request $request, array $data)
+    {
+        $data['shop_code'] = $request->target_type === 'shop' ? $request->shop_code : null;
+        $data['link'] = $request->target_type === 'link' ? $request->link : null;
+
+        return $data;
     }
 
     public function index(Request $request)
@@ -50,19 +83,18 @@ class AdController extends Controller
             'image' => 'required|image|mimes:jpeg,png,jpg,gif,svg,webp|max:3072',
             'order' => 'nullable|numeric',
             'active' => 'required|in:0,1',
-            'link' => 'nullable|url|max:3072',
-        ];
+            'is_double' => 'required|in:0,1',
+        ] + $this->targetRules();
 
         $messages = [
             'title.required' => 'يرجى إدخال عنوان الإعلان',
             'image.required' => 'يرجى إرفاق صورة الإعلان',
             'image.image' => 'الملف المرفق يجب أن يكون صورة صالحة',
-            'link.url' => 'صيغة رابط الإعلان غير صالحة',
-        ];
+        ] + $this->targetMessages();
 
         $this->validate($request, $rules, $messages);
 
-        $data = $request->except('image');
+        $data = $this->withTarget($request, $request->except('image'));
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->storeAs(
                 'ads/' . date('Y-m'),
@@ -94,18 +126,17 @@ class AdController extends Controller
             'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:3072',
             'order' => 'nullable|numeric',
             'active' => 'required|in:0,1',
-            'link' => 'nullable|url|max:3072',
-        ];
+            'is_double' => 'required|in:0,1',
+        ] + $this->targetRules();
 
         $messages = [
             'title.required' => 'يرجى إدخال عنوان الإعلان',
             'image.image' => 'الملف المرفق يجب أن يكون صورة صالحة',
-            'link.url' => 'صيغة رابط الإعلان غير صالحة',
-        ];
+        ] + $this->targetMessages();
 
         $this->validate($request, $rules, $messages);
 
-        $data = $request->except('image');
+        $data = $this->withTarget($request, $request->except('image'));
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->storeAs(
                 'ads/' . date('Y-m'),

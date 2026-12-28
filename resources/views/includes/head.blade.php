@@ -1,8 +1,8 @@
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>سلسله محلات ابوسمره</title>
-    <link rel="icon" href="{!! asset('assets/admin-lte/dist/img/splash.png')!!}"/>
+    <title>إدارة مدقق</title>
+    <link rel="icon" href="{!! asset('assets/admin-lte/dist/img/mudaqeq-icon.png')!!}"/>
     <!-- Tell the browser to be responsive to screen width -->
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <!-- Tell the browser to be responsive to screen width -->
