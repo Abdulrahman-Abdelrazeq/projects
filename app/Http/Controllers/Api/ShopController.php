@@ -14,19 +14,9 @@ use Illuminate\Support\Facades\Artisan;
 
 class ShopController extends Controller
 {
-    public function list()
+    /** Shops the app is allowed to open. */
+    private function visibleShops()
     {
-        if (request()->ip() == '197.43.117.211') {
-            request()->headers->set('env-type', 'test');
-        }
-
-        $v = 5;
-        if (request('v') >= $v) {
-            $v = request('v');
-        }
-
-        \Log::info(request('v'));
-
         $today = Carbon::today()->format('Y-m-d');
 
         if (request()->header('env-type') == 'test') {
@@ -49,7 +39,25 @@ class ShopController extends Controller
         }
 
         // Only show shops that have an application API link
-        $query->whereNotNull('link_api')->where('link_api', '!=', '');
+        return $query->whereNotNull('link_api')->where('link_api', '!=', '');
+    }
+
+    private function versionedLink($link)
+    {
+        $v = request('v') >= 5 ? request('v') : 5;
+
+        return str_replace('/api/v4', '/api/v' . $v, $link);
+    }
+
+    public function list()
+    {
+        if (request()->ip() == '197.43.117.211') {
+            request()->headers->set('env-type', 'test');
+        }
+
+        \Log::info(request('v'));
+
+        $query = $this->visibleShops();
 
         if (request('name') && strlen(request('name'))) {
             $query->where('shop_name', 'LIKE', '%' . request('name') . '%');
@@ -61,9 +69,7 @@ class ShopController extends Controller
         $records = $query->paginate(request('per_page', 15));
 
         foreach ($records as $record) {
-            $link = $record->link_api;
-            $link = str_replace('/api/v4', '/api/v' . $v, $link);
-            $record->link_api = $link;
+            $record->link_api = $this->versionedLink($record->link_api);
         }
 
         $last_page = $records->lastPage();
@@ -111,12 +117,29 @@ class ShopController extends Controller
 
     public function ads()
     {
-        $ads = Ad::active()->orderBy('order', 'asc')->latest('id')->get()->map(function ($ad) {
+        $records = Ad::active()->orderBy('order', 'asc')->latest('id')->get();
+        $shops = $this->visibleShops()
+            ->whereIn('shop_code', $records->pluck('shop_code')->filter()->unique())
+            ->get()
+            ->each(function ($shop) {
+                $shop->link_api = $this->versionedLink($shop->link_api);
+            })
+            ->keyBy('shop_code');
+
+        $ads = $records->map(function ($ad) use ($shops) {
+            $shop = $ad->target_type === 'shop' ? $shops->get($ad->shop_code) : null;
+            // The shop may be disabled or expired: the ad stays visible but opens nothing.
+            $type = $ad->target_type === 'shop' && !$shop ? 'none' : $ad->target_type;
+
             return [
                 'id' => $ad->id,
                 'title' => $ad->title,
                 'image' => asset('storage/' . $ad->image),
                 'link' => $ad->link,
+                'type' => $type,
+                'shop_code' => $shop ? $shop->shop_code : null,
+                'shop' => $shop ? new ListShopResource($shop) : null,
+                'is_double' => (bool) $ad->is_double,
                 'order' => $ad->order,
                 'active' => $ad->active,
             ];

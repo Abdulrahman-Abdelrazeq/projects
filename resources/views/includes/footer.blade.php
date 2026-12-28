@@ -1,14 +1,14 @@
 <footer class="main-footer">
-    <strong class="text-center">جميع الحقوق محفوظه ل
+    <strong class="text-center">جميع الحقوق محفوظه
         @if (Auth::check())
             <a href="{{ route('home') }}" class=" text-primary">
-                لوحة تحكم سلسله محلات ابوسمره
-            </a>.&copy; 2021-2022
+                للوحة تحكم إدارة سلسله مدقق
+            </a>.&copy; 2026-2027
     </strong>
        @else
     <a href="{{ route('login') }}" class="text-center text-primary ">
-        لوحة تحكم سلسله محلات ابوسمره
-    </a>.&copy; 2021-2022
+        للوحة تحكم إدارة سلسله مدقق
+    </a>.&copy; 2026-2027
        @endif
 
 </footer>
