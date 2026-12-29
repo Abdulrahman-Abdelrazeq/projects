@@ -10,7 +10,7 @@ return [
     // Testing only: writes the verification code to the log.
     'log_otp' => env('OTP_LOG', false),
 
-    // Testing only: these mobiles (comma separated) get this fixed code, and nothing is sent to them.
+    // Testing only: these mobiles (comma separated, * = any mobile) get this fixed code, and nothing is sent to them.
     'test_teles' => array_filter(array_map('trim', explode(',', env('OTP_TEST_TELES', '')))),
     'test_code'  => env('OTP_TEST_CODE'),
 

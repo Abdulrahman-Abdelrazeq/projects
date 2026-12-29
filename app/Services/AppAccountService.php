@@ -68,8 +68,10 @@ class AppAccountService
 
     private function isTestTele($tele)
     {
+        $teles = config('shop_api.test_teles');
+
         return config('shop_api.test_code')
-            && in_array($tele, array_map([AppAccount::class, 'normalizeTele'], config('shop_api.test_teles')), true);
+            && (in_array('*', $teles, true) || in_array($tele, array_map([AppAccount::class, 'normalizeTele'], $teles), true));
     }
 
     /** @return AppAccountOtp|null the confirmed request, which can be used once */
