@@ -7,48 +7,12 @@ use App\Http\Resources\ListShopResource;
 use App\Models\Ad;
 use App\Models\Instruction;
 use App\Models\Setting;
-use App\Models\Shop;
-use Carbon\Carbon;
+use App\Services\AppShops;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 
 class ShopController extends Controller
 {
-    /** Shops the app is allowed to open. */
-    private function visibleShops()
-    {
-        $today = Carbon::today()->format('Y-m-d');
-
-        if (request()->header('env-type') == 'test') {
-            $query = Shop::where('is_live', 0);
-        } else {
-            $query = Shop::where('active', 1)
-                ->where('is_live', 1)
-                ->where(function ($q) use ($today) {
-                    // Non-subscription shops OR subscription shops whose end_date is today or in future
-                    $q->where(function ($subQ) {
-                        $subQ->where('subscription', 0)->orWhereNull('subscription');
-                    })->orWhere(function ($subQ) use ($today) {
-                        $subQ->where('subscription', 1)
-                             ->where(function ($dateQ) use ($today) {
-                                 $dateQ->whereNull('end_date')
-                                       ->orWhereDate('end_date', '>=', $today);
-                             });
-                    });
-                });
-        }
-
-        // Only show shops that have an application API link
-        return $query->whereNotNull('link_api')->where('link_api', '!=', '');
-    }
-
-    private function versionedLink($link)
-    {
-        $v = request('v') >= 5 ? request('v') : 5;
-
-        return str_replace('/api/v4', '/api/v' . $v, $link);
-    }
-
     public function list()
     {
         if (request()->ip() == '197.43.117.211') {
@@ -57,7 +21,7 @@ class ShopController extends Controller
 
         \Log::info(request('v'));
 
-        $query = $this->visibleShops();
+        $query = AppShops::visible();
 
         if (request('name') && strlen(request('name'))) {
             $query->where('shop_name', 'LIKE', '%' . request('name') . '%');
@@ -69,7 +33,7 @@ class ShopController extends Controller
         $records = $query->paginate(request('per_page', 15));
 
         foreach ($records as $record) {
-            $record->link_api = $this->versionedLink($record->link_api);
+            $record->link_api = AppShops::versionedLink($record->link_api);
         }
 
         $last_page = $records->lastPage();
@@ -118,11 +82,11 @@ class ShopController extends Controller
     public function ads()
     {
         $records = Ad::active()->orderBy('order', 'asc')->latest('id')->get();
-        $shops = $this->visibleShops()
+        $shops = AppShops::visible()
             ->whereIn('shop_code', $records->pluck('shop_code')->filter()->unique())
             ->get()
             ->each(function ($shop) {
-                $shop->link_api = $this->versionedLink($shop->link_api);
+                $shop->link_api = AppShops::versionedLink($shop->link_api);
             })
             ->keyBy('shop_code');
 
