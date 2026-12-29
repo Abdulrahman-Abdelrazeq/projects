@@ -33,7 +33,8 @@ class AppAccountService
      */
     public function sendOtp($purpose, $tele, array $payload = [])
     {
-        $code  = (string) random_int(100000, 999999);
+        $test  = $this->isTestTele($tele);
+        $code  = $test ? (string) config('shop_api.test_code') : (string) random_int(100000, 999999);
         $token = Str::random(60);
 
         AppAccountOtp::where('tele', $tele)->orWhere('expires_at', '<', now()->subDay())->delete();
@@ -45,6 +46,10 @@ class AppAccountService
             'code'       => Hash::make($code),
             'expires_at' => now()->addMinutes(10),
         ]);
+
+        if ($test) {
+            return $token;
+        }
 
         if (config('shop_api.log_otp')) {
             Log::info("OTP for {$tele}: {$code}");
@@ -59,6 +64,12 @@ class AppAccountService
         $sent = $sender && $this->api->post($sender, 'send-otp', ['tele' => $tele, 'code' => $code]);
 
         return $sent || config('shop_api.log_otp') ? $token : null;
+    }
+
+    private function isTestTele($tele)
+    {
+        return config('shop_api.test_code')
+            && in_array($tele, array_map([AppAccount::class, 'normalizeTele'], config('shop_api.test_teles')), true);
     }
 
     /** @return AppAccountOtp|null the confirmed request, which can be used once */
